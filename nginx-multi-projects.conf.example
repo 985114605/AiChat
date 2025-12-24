@@ -1,0 +1,131 @@
+# 一个Nginx部署多个前端项目的配置示例
+# 复制到 /etc/nginx/conf.d/ 目录下，或拆分成多个文件
+
+# ============================================
+# 方式1：不同域名（推荐）
+# ============================================
+
+# 项目1：AiChat
+server {
+    listen 80;
+    server_name aichat.example.com;  # 修改为你的域名
+    
+    root /usr/share/nginx/html/aichat;
+    index index.html;
+    
+    # Gzip压缩
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+    
+    # 前端路由
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+    
+    # 静态资源缓存
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+    
+    # 后端API代理
+    location /aichat {
+        proxy_pass http://localhost:8083;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+# 项目2：管理后台
+server {
+    listen 80;
+    server_name admin.example.com;  # 修改为你的域名
+    
+    root /usr/share/nginx/html/admin;
+    index index.html;
+    
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+    
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+    
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+    
+    location /api {
+        proxy_pass http://localhost:8084;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+
+# ============================================
+# 方式2：不同端口
+# ============================================
+
+# 项目1：默认80端口
+# server {
+#     listen 80;
+#     server_name _;
+#     
+#     root /usr/share/nginx/html/aichat;
+#     index index.html;
+#     
+#     location / {
+#         try_files $uri $uri/ /index.html;
+#     }
+# }
+
+# 项目2：8080端口
+# server {
+#     listen 8080;
+#     server_name _;
+#     
+#     root /usr/share/nginx/html/admin;
+#     index index.html;
+#     
+#     location / {
+#         try_files $uri $uri/ /index.html;
+#     }
+# }
+
+# ============================================
+# 方式3：不同路径（子路径）
+# ============================================
+
+# server {
+#     listen 80;
+#     server_name _;
+#     
+#     # 项目1：根路径
+#     location / {
+#         root /usr/share/nginx/html/aichat;
+#         index index.html;
+#         try_files $uri $uri/ /index.html;
+#     }
+#     
+#     # 项目2：/admin 路径
+#     location /admin {
+#         alias /usr/share/nginx/html/admin;
+#         index index.html;
+#         try_files $uri $uri/ /admin/index.html;
+#     }
+#     
+#     # 项目3：/www 路径
+#     location /www {
+#         alias /usr/share/nginx/html/www;
+#         index index.html;
+#         try_files $uri $uri/ /www/index.html;
+#     }
+# }
+
+
+
+
